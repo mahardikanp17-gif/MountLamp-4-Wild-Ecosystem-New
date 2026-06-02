@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Mountlamp 4: Ultra Pro Edition</title>
+    <style>
+        body {
+            margin: 0; overflow: hidden;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            user-select: none; touch-action: none; background-color: #010206;
+        }
+        #canvas-container { width: 100vw; height: 100vh; }
+        
+        /* UI HUD Premium Glassmorphism */
+        #ui-layer {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none; box-sizing: border-box; padding: 15px; z-index: 2;
+        }
+        .hud-panel {
+            background: rgba(6, 10, 25, 0.85); color: #fff; padding: 12px;
+            border-radius: 14px; pointer-events: auto; backdrop-filter: blur(15px);
+            font-size: 13px; border: 1px solid rgba(0, 221, 255, 0.25);
+            box-shadow: 0 10px 35px rgba(0,0,0,0.8);
+        }
+        #stats-panel { position: absolute; top: 15px; left: 15px; width: 210px; }
+        #info-panel { position: absolute; top: 15px; right: 15px; width: 220px; text-align: right; }
+        
+        /* Bar Status Neon Glow */
+        .bar-container {
+            width: 100%; background-color: #03050a; height: 8px;
+            border-radius: 4px; margin-top: 5px; margin-bottom: 5px;
+            overflow: hidden; border: 1px solid rgba(255,255,255,0.02);
+        }
+        .bar { height: 100%; width: 100%; transition: width 0.1s ease; }
+        #hp-bar { background: linear-gradient(90deg, #ff0055, #ff5500); box-shadow: 0 0 8px #ff0055; }
+        #stamina-bar { background: linear-gradient(90deg, #00ddff, #00ff66); box-shadow: 0 0 8px #00ddff; }
+        
+        /* Mini-map Radar Cyberpunk */
+        #minimap-container {
+            position: absolute; bottom: 30px; right: 30px; width: 120px; height: 120px;
+            background: rgba(5, 8, 20, 0.85); border: 2px solid #00ddff;
+            border-radius: 50%; overflow: hidden; pointer-events: auto;
+            box-shadow: 0 0 20px rgba(0, 221, 255, 0.4); backdrop-filter: blur(8px);
+        }
+        #minimap-canvas { width: 100%; height: 100%; display: block; }
+        
+        /* Kontrol Virtual Sentuh Presisi Tinggi */
+        .v-button {
+            position: absolute; pointer-events: auto; background: rgba(10, 20, 40, 0.4);
+            border: 2px solid rgba(0, 221, 255, 0.5); border-radius: 50%; color: #00ddff;
+            display: flex; align-items: center; justify-content: center; font-weight: bold;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.7); backdrop-filter: blur(5px);
+            text-shadow: 0 0 6px rgba(0,221,255,0.6); transition: all 0.1s;
+        }
+        .v-button:active { background: rgba(0, 221, 255, 0.3); color: #fff; transform: scale(0.95); }
+        
+        #joystick-zone {
+            position: absolute; bottom: 30px; left: 30px; width: 110px; height: 110px;
+            background: rgba(255, 255, 255, 0.01); border: 2px dashed rgba(0, 221, 255, 0.3);
+            border-radius: 50%; pointer-events: auto;
+        }
+        #joystick-knob {
+            position: absolute; top: 35px; left: 35px; width: 40px; height: 40px;
+            background: linear-gradient(145deg, #00ddff, #005577); border-radius: 50%; 
+            box-shadow: 0 4px 12px rgba(0,0,0,0.6);
+        }
+        
+        #btn-jump { bottom: 170px; right: 30px; width: 55px; height: 55px; font-size: 10px; }
+        #btn-run { bottom: 175px; right: 95px; width: 45px; height: 45px; font-size: 9px; }
+        #btn-flashlight { bottom: 240px; left: 30px; width: 50px; height: 50px; font-size: 9px; border-color: #ffcc00; color: #ffcc00; }
+
+        #touch-look-zone { position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; pointer-events: auto; z-index: 1; }
+        #lightning-flash { position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; background: #fff; opacity: 0; pointer-events: none; z-index: 4; }
+
+        /* Menu Pembuka Game Megah */
+        #start-screen {
+            position: absolute; top: 0; left: 0; width: 100vw; height: 100vh;
+            background: radial-gradient(circle at center, #0a1b30 0%, #020408 100%); color: white;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            z-index: 10; text-align: center; padding: 20px; box-sizing: border-box;
+        }
+        .btn-blue {
+            padding: 15px 45px; font-weight: bold; background: linear-gradient(90deg, #00ddff, #006688); border: none;
+            border-radius: 10px; color:white; margin-top: 25px; cursor: pointer; font-size: 14px; letter-spacing: 2px;
+            box-shadow: 0 6px 25px rgba(0,119,153,0.6); transition: 0.2s;
+        }
+        .btn-blue:active { transform: scale(0.95); }
+    </style>
+</head>
+<body>
+
+    <div id="lightning-flash"></div>
+
+    <div id="start-screen">
+        <h1 style="color: #00ddff; margin-bottom: 2px; letter-spacing: 6px; text-shadow: 0 0 20px rgba(0,221,255,0.7); font-size: 36px;">MOUNTLAMP 4</h1>
+        <div style="color: #00ff66; font-weight: bold; font-size: 11px; letter-spacing: 4px; margin-bottom: 15px;">ULTRA PRO EDITION</div>
+        <p style="font-size: 13px; color: #8fa0b0; max-width: 300px; margin-bottom: 20px; line-height: 1.6;">Selamat datang di mahakarya revisi final. Ekosistem hutan pinus, badai petir, senter sorot dinamis, dan sistem radar musuh aktif.</p>
+        <button id="btn-start" class="btn-blue">MULAI PETUALANGAN</button>
+    </div>
+
+    <div id="touch-look-zone"></div>
+    <div id="canvas-container"></div>
+
+    <div id="ui-layer">
+        <div id="stats-panel" class="hud-panel">
+            <div style="font-weight: bold; color: #00ddff; margin-bottom: 4px; letter-spacing: 1px;">ALPHA DEVELOPER</div>
+            <div>Darah (HP)</div>
+            <div class="bar-container"><div id="hp-bar" class="bar"></div></div>
+            <div>Stamina</div>
+            <div class="bar-container"><div id="stamina-bar" class="bar"></div></div>
+            <div style="font-weight: bold; margin-top: 8px; color: #00ff66;">Ketinggian: <span id="alt-val">0</span> MDPL</div>
+        </div>
+
+        <div id="info-panel" class="hud-panel">
+            <div>Lingkungan: <span id="weather-ui" style="color:#00ddff; font-weight: bold;">Cerah</span></div>
+            <div>Senter HP: <span id="flashlight-ui" style="color:#ffcc00; font-weight: bold;">AKTIF</span></div>
+            <div>Sensor: <span id="radar-ui" style="color:#ff3355; font-weight:bold;">MENDETEKSI SERIGALA</span></div>
+        </div>
+
+        <div id="minimap-container">
+            <canvas id="minimap-canvas" width="120" height="120"></canvas>
+        </div>
+
+        <div id="joystick-zone"><div id="joystick-knob"></div></div>
+        <div id="btn-jump" class="v-button">LOMPAT</div>
+        <div id="btn-run" class="v-button">LARI</div>
+        <div id="btn-flashlight" class="v-button">SENTER</div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <script>
+        // 1. INISIALISASI GRAFIS & ENGINE SCREEN
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x010205); 
+        
+        const baseFogColor = 0x010205;
+        const baseFogDensity = 0.007;
+        scene.fog = new THREE.FogExp2(baseFogColor, baseFogDensity); 
+
+        const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 400);
+        const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        container.appendChild(renderer.domElement);
+
+        const mCanvas = document.getElementById('minimap-canvas');
+        const mCtx = mCanvas.getContext('2d');
+        const flashOverlay = document.getElementById('lightning-flash');
+
+        // STATUS PLAYER
+        const player = {
+            hp: 100, stamina: 100,
+            pos: new THREE.Vector3(0, 0, 120),
+            rotation: new THREE.Vector2(0, 0),
+            velocity: new THREE.Vector3(),
+            isGrounded: true, isRunning: false, flashlightOn: true
+        };
+
+        // STATUS DUNIA
+        const world = {
+            size: 340, mountainRadius: 130, mountainMaxHeight: 110,
+            weather: 'Clear', weatherTimer: 0, globalTime: 0,
+            rainSystem: null, rainCount: 400
+        };
+
+        // STATUS BOT AI SERIGALA KABUT
+        const wolf = {
+            mesh: null, pos: new THREE.Vector3(35, 0, 45),
+            angle: 0, speed: 4.5, state: "PATROL",
+            patrolTimer: 0
+        };
+
+        const joystickInput = new THREE.Vector2();
+        const obstacles = [];
+
+        // 2. GENERATOR MOUNTAIN GRAPHICS (3D RENDER)
+        const terrainGeom = new THREE.PlaneGeometry(world.size, world.size, 70, 70); 
+        terrainGeom.rotateX(-Math.PI / 2);
+
+        const posAttr = terrainGeom.attributes.position;
+        const colors = [];
+
+        for (let i = 0; i < posAttr.count; i++) {
+            let x = posAttr.getX(i);
+            let z = posAttr.getZ(i);
+            let dist = Math.sqrt(x*x + z*z);
+            let y = 0;
+
+            if (dist < world.mountainRadius) {
+                let factor = (world.mountainRadius - dist) / world.mountainRadius;
+                y = Math.pow(factor, 1.3) * world.mountainMaxHeight;
+                if (dist < 18) y -= ((18 - dist) / 18) * 28; // Kawah Dalam aktif
+                y += Math.sin(x * 0.4) * Math.cos(z * 0.4) * 2.0; 
+            } else {
+                y = (Math.sin(x * 0.15) + Math.cos(z * 0.15)) * 0.8;
+            }
+            posAttr.setY(i, y);
+
+            // Pewarnaan tebing malam hari
+            let r, g, b;
+            if (y > 70) { r = 0.09; g = 0.10; b = 0.15; } 
+            else if (y > 30) { r = 0.10; g = 0.12; b = 0.14; } 
+            else { r = 0.02; g = 0.06; b = 0.05; }
+            colors.push(r, g, b);
+        }
+        terrainGeom.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+        terrainGeom.computeVertexNormals();
+
+        const terrainMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 });
+        const terrain = new THREE.Mesh(terrainGeom, terrainMat);
+        scene.add(terrain);
+
+        function getTerrainHeight(x, z) {
+            let dist = Math.sqrt(x*x + z*z);
+            if (dist > world.mountainRadius) return (Math.sin(x * 0.15) + Math.cos(z * 0.15)) * 0.8;
+            let factor = (world.mountainRadius - dist) / world.mountainRadius;
+            let y = Math.pow(factor, 1.3) * world.mountainMaxHeight;
+            if (dist < 18) y -= ((18 - dist) / 18) * 28;
+            return y + Math.sin(x * 0.4) * Math.cos(z * 0.4) * 2.0;
+        }
+
+        // LIGHTING ENGINE (PENCAHAYAAN)
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.01); scene.add(ambientLight);
+        const skyLight = new THREE.DirectionalLight(0x2233aa, 0.15); skyLight.position.set(-20, 80, -20); scene.add(skyLight);
+        const lavaGlow = new THREE.PointLight(0xff3300, 3.5, 85); lavaGlow.position.set(0, world.mountainMaxHeight - 26, 0); scene.add(lavaGlow);
+
+        // Flashlight (Senter Sorot 3D Terang Dinamis)
+        const flashlight = new THREE.SpotLight(0xfff5cc, 4.0, 80, Math.PI / 5.5, 0.4, 0.9);
+        scene.add(flashlight); scene.add(flashlight.target);
+
+        // Visual Inti Kawah Lava Merah
+        const lavaGeo = new THREE.CylinderGeometry(9, 9, 1, 16);
+        const lavaMat = new THREE.MeshStandardMaterial({ color: 0xff2200, emissive: 0xff0000, roughness: 0.4 });
+        const lava = new THREE.Mesh(lavaGeo, lavaMat);
+        lava.position.set(0, world.mountainMaxHeight - 26, 0);
+        scene.add(lava);
+
+        // 3. GENERATOR MODEL SERIGALA KABUT (AI MODEL)
+        function createWolfMesh() {
+            const wolfGroup = new THREE.Group();
+            const wMat = new THREE.MeshStandardMaterial({ color: 0x0f1015, roughness: 0.9 });
+            
+            const bodyMesh = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.9, 2.0), wMat); bodyMesh.position.y = 0.5; wolfGroup.add(bodyMesh);
+            const headMesh = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.6, 0.9), wMat); headMesh.position.set(0, 1.0, 1.1); wolfGroup.add(headMesh);
+
+            // Mata Glow Merah
+            const eyeMat = new THREE.MeshBasicMaterial({ color: 0xff0033 });
+            const eL = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 0.12), eyeMat); eL.position.set(0.3, 1.1, 1.5); wolfGroup.add(eL);
+            const eR = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 0.12), eyeMat); eR.position.set(-0.3, 1.1, 1.5); wolfGroup.add(eR);
+
+            scene.add(wolfGroup); wolf.mesh = wolfGroup;
+        }
+        createWolfMesh();
+
+        // Generator Hutan Pinus Gelap
+        function generateHutanBencana() {
+            const trunkGeo = new THREE.CylinderGeometry(0.1, 0.22, 3.0, 5);
+            const leafGeo = new THREE.ConeGeometry(1.1, 2.8, 5);
+            const trunkMat = new THREE.MeshStandardMaterial({ color: 0x14100f });
+            const leafMat = new THREE.MeshStandardMaterial({ color: 0x080f0b, roughness: 0.95 });
+
+            for (let i = 0; i < 140; i++) {
+                let rx = (Math.random() - 0.5) * 200;
+                let rz = (Math.random() - 0.5) * 200;
+                let ry = getTerrainHeight(rx, rz);
+                if (ry > 55 || ry < 3) continue;
+
+                const tree = new THREE.Group();
+                const t = new THREE.Mesh(trunkGeo, trunkMat); t.position.y = 1.5; tree.add(t);
+                const l = new THREE.Mesh(leafGeo, leafMat); l.position.y = 3.1; tree.add(l);
+                tree.position.set(rx, ry, rz); scene.add(tree);
+                obstacles.push({ pos: new THREE.Vector3(rx, ry, rz), radius: 1.1 });
+            }
+        }
+        generateHutanBencana();
+
+        // Sistem Partikel Hujan Petir
+        const rainGeo = new THREE.BufferGeometry();
+        const rainPos = new Float32Array(world.rainCount * 3);
+        for(let i=0; i<world.rainCount*3; i+=3) {
+            rainPos[i] = (Math.random() - 0.5) * 180;
+            rainPos[i+1] = Math.random() * 80 + 20;
+            rainPos[i+2] = (Math.random() - 0.5) * 180;
+        }
+        rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
+        const rainMat = new THREE.PointsMaterial({ color: 0x77ccff, size: 0.35, transparent: true, opacity: 0.4 });
+        world.rainSystem = new THREE.Points(rainGeo, rainMat); world.rainSystem.visible = false; scene.add(world.rainSystem);
+
+        // 4. KECERDASAN BUATAN (AI LOGIC) ENGINE
+        function updateWolfAI(delta) {
+            if (!wolf.mesh) return;
+            let distToPlayer = wolf.pos.distanceTo(player.pos);
+
+            if (wolf.state === "PATROL") {
+                wolf.patrolTimer += delta;
+                if (wolf.patrolTimer > 4.5) {
+                    wolf.angle = Math.random() * Math.PI * 2; wolf.patrolTimer = 0;
+                }
+                wolf.pos.x += Math.sin(wolf.angle) * 2.2 * delta;
+                wolf.pos.z += Math.cos(wolf.angle) * 2.2 * delta;
+                wolf.mesh.rotation.y = wolf.angle + Math.PI;
+
+                if (distToPlayer < 32) {
+                    wolf.state = "CHASE";
+                    document.getElementById('radar-ui').innerText = "🚨 DIKEJAR SERIGALA!";
+                    document.getElementById('radar-ui').style.color = "#ff0033";
+                }
+            } 
+            else if (wolf.state === "CHASE") {
+                let direction = new THREE.Vector3().subVectors(player.pos, wolf.pos).normalize();
+                wolf.pos.x += direction.x * wolf.speed * delta;
+                wolf.pos.z += direction.z * wolf.speed * delta;
+                wolf.mesh.rotation.y = Math.atan2(direction.x, direction.z);
+
+                if (distToPlayer < 2.3) player.hp -= delta * 25; // Gigitan serigala mengurangi HP
+
+                if (distToPlayer > 50) {
+                    wolf.state = "PATROL";
+                    document.getElementById('radar-ui').innerText = "AMAN DARI SERIGALA";
+                    document.getElementById('radar-ui').style.color = "#ff3355";
+                }
+            }
+            wolf.pos.y = getTerrainHeight(wolf.pos.x, wolf.pos.z);
+            wolf.mesh.position.copy(wolf.pos);
+        }
+
+        // 5. RADAR MINI-MAP CORE DRAWER
+        function drawRadarMap() {
+            mCtx.clearRect(0, 0, 120, 120);
+            let cx = 60, cy = 60, r = 54, scale = 0.38;
+
+            mCtx.beginPath(); mCtx.arc(cx, cy, r, 0, Math.PI * 2);
+            mCtx.fillStyle = 'rgba(4, 6, 15, 0.9)'; mCtx.fill();
+            mCtx.lineWidth = 1.5; mCtx.strokeStyle = '#00ddff'; mCtx.stroke();
+
+            // Titik Koordinat Serigala (Merah)
+            let wX = cx + (wolf.pos.x - player.pos.x) * scale;
+            let wY = cy + (wolf.pos.z - player.pos.z) * scale;
+            if (Math.sqrt((wX-cx)**2 + (wY-cy)**2) < r) {
+                mCtx.beginPath(); mCtx.arc(wX, wY, 4.5, 0, Math.PI * 2);
+                mCtx.fillStyle = '#ff0033'; mCtx.fill();
+            }
+
+            // Titik Tengah Player (Kuning)
+            mCtx.beginPath(); mCtx.arc(cx, cy, 3.5, 0, Math.PI * 2);
+            mCtx.fillStyle = '#ffcc00'; mCtx.fill();
+
+            // Arah Pandang Panah Player
+            mCtx.beginPath(); let len = 8; let angle = -player.rotation.y + Math.PI;
+            mCtx.moveTo(cx + Math.sin(angle) * len, cy + Math.cos(angle) * len);
+            mCtx.lineTo(cx + Math.sin(angle + 2.4) * 3.5, cy + Math.cos(angle + 2.4) * 3.5);
+            mCtx.lineTo(cx + Math.sin(angle - 2.4) * 3.5, cy + Math.cos(angle - 2.4) * 3.5);
+            mCtx.closePath(); mCtx.fillStyle = '#ffffff'; mCtx.fill();
+        }
+
+        // 6. CONTROLLER INPUT (TOUCHSCREEN SYSTEM)
+        const lookZone = document.getElementById('touch-look-zone');
+        let lookId = null; let lx = 0, ly = 0;
+
+        lookZone.addEventListener('touchstart', (e) => {
+            for(let t of e.changedTouches) {
+                if(t.clientX > window.innerWidth / 2) { lookId = t.identifier; lx = t.clientX; ly = t.clientY; break; }
+            }
+        });
+        lookZone.addEventListener('touchmove', (e) => {
+            for(let t of e.touches) {
+                if(t.identifier === lookId) {
+                    let dx = t.clientX - lx; let dy = t.clientY - ly;
+                    player.rotation.y -= dx * 0.004; player.rotation.x -= dy * 0.004;
+                    player.rotation.x = Math.max(-Math.PI/2.4, Math.min(Math.PI/2.4, player.rotation.x));
+                    lx = t.clientX; ly = t.clientY;
+                }
+            }
+        });
+
+        const jsZone = document.getElementById('joystick-zone'); const jsKnob = document.getElementById('joystick-knob');
+        let jsId = null;
+        jsZone.addEventListener('touchstart', (e) => { jsId = e.changedTouches[0].identifier; });
+        jsZone.addEventListener('touchmove', (e) => {
+            for(let t of e.touches) {
+                if(t.identifier === jsId) {
+                    let r = jsZone.getBoundingClientRect();
+                    let cx = r.left + r.width/2; let cy = r.top + r.height/2;
+                    let mx = t.clientX - cx; let my = t.clientY - cy;
+                    let d = Math.sqrt(mx*mx + my*my); let maxD = 35;
+                    if(d > maxD) { mx = (mx/d)*maxD; my = (my/d)*maxD; }
+                    jsKnob.style.transform = `translate(${mx}px, ${my}px)`;
+                    joystickInput.set(mx / maxD, -my / maxD);
+                }
+            }
+        });
+        function resetJoystick() { jsKnob.style.transform = 'translate(0px, 0px)'; joystickInput.set(0, 0); jsId = null; }
+        jsZone.addEventListener('touchend', resetJoystick); jsZone.addEventListener('touchcancel', resetJoystick);
+
+        document.getElementById('btn-jump').addEventListener('touchstart', () => {
+            if(player.isGrounded) { player.velocity.y = 0.22; player.isGrounded = false; }
+        });
+        const rBtn = document.getElementById('btn-run');
+        rBtn.addEventListener('touchstart', () => {
+            player.isRunning = !player.isRunning;
+            rBtn.style.background = player.isRunning ? "rgba(0, 221, 255, 0.3)" : "rgba(10, 20, 40, 0.4)";
+        });
+
+        const fBtn = document.getElementById('btn-flashlight');
+        fBtn.addEventListener('touchstart', () => {
+            player.flashlightOn = !player.flashlightOn; flashlight.visible = player.flashlightOn;
+            document.getElementById('flashlight-ui').innerText = player.flashlightOn ? "AKTIF" : "MATI";
+            document.getElementById('flashlight-ui').style.color = player.flashlightOn ? "#ffcc00" : "#8fa0b0";
+            fBtn.style.background = player.flashlightOn ? "rgba(255, 204, 0, 0.2)" : "rgba(10, 20, 40, 0.4)";
+        });
+
+        // ENVIRONMENT & PHYSICS ENGINE LOOP
+        function updateEnvironmentPhysics(delta) {
+            world.globalTime += delta; world.weatherTimer += delta;
+
+            // Loop Siklus Pergantian Badai Petir
+            if (world.weatherTimer > 25) {
+                if (world.weather === 'Clear') {
+                    world.weather = 'Stormy'; document.getElementById('weather-ui').innerText = "⚡ BADAI PETIR";
+                    document.getElementById('weather-ui').style.color = "#ff3355"; world.rainSystem.visible = true;
+                } else {
+                    world.weather = 'Clear'; document.getElementById('weather-ui').innerText = "Cerah Berawan";
+                    document.getElementById('weather-ui').style.color = "#00ddff"; world.rainSystem.visible = false;
+                }
+                world.weatherTimer = 0;
+            }
+
+            if (world.weather === 'Stormy') {
+                const positions = world.rainSystem.geometry.attributes.position.array;
+                for (let i = 1; i < positions.length; i += 3) {
+                    positions[i] -= 50 * delta; 
+                    if (positions[i] < getTerrainHeight(positions[i-1], positions[i+1])) positions[i] = Math.random() * 60 + 40; 
+                }
+                world.rainSystem.geometry.attributes.position.needsUpdate = true;
+                if (Math.random() < 0.008) {
+                    flashOverlay.style.opacity = "0.7"; setTimeout(() => { flashOverlay.style.opacity = "0"; }, 60);
+                }
+            }
+
+            // Atur Kepadatan Kabut Berdasarkan Ketinggian Gunung
+            let heightFactor = Math.max(0, player.pos.y / world.mountainMaxHeight);
+            let targetDensity = baseFogDensity + (heightFactor * 0.025);
+            if (world.weather === 'Stormy') targetDensity += 0.01;
+            scene.fog.density = THREE.MathUtils.lerp(scene.fog.density, targetDensity, 0.05);
+
+            // Pergerakan Fisika Mekanik Player
+            let speed = player.isRunning && player.stamina > 10 ? 0.24 : 0.12;
+            if (player.isRunning && joystickInput.length() > 0) player.stamina -= delta * 15;
+            else if (player.stamina < 100) player.stamina += delta * 9;
+            player.stamina = Math.max(0, Math.min(100, player.stamina));
+
+            let f = new THREE.Vector3(0, 0, -1).applyAxisAngle(new THREE.Vector3(0,1,0), player.rotation.y);
+            let s = new THREE.Vector3(1, 0, 0).applyAxisAngle(new THREE.Vector3(0,1,0), player.rotation.y);
+            let dir = f.multiplyScalar(joystickInput.y).add(s.multiplyScalar(joystickInput.x));
+
+            let nextP = player.pos.clone().add(dir.multiplyScalar(speed));
+            let hit = false;
+            for(let obs of obstacles) {
+                if (nextP.distanceTo(obs.pos) < obs.radius) { hit = true; break; }
+            }
+            if(!hit && Math.abs(nextP.x) < world.size/2 && Math.abs(nextP.z) < world.size/2) {
+                player.pos.x = nextP.x; player.pos.z = nextP.z;
+            }
+
+            let gHeight = getTerrainHeight(player.pos.x, player.pos.z);
+            player.velocity.y -= 0.55 * delta; player.pos.y += player.velocity.y;
+
+            if (player.pos.y <= gHeight) {
+                player.pos.y = gHeight; player.velocity.y = 0; player.isGrounded = true;
+            }
+
+            // Sistem Kurang Darah jika Masuk ke Kawah Lava Puncak
+            if (player.pos.y > 78 && Math.sqrt(player.pos.x**2 + player.pos.z**2) < 32) player.hp -= delta * 18;
+            
+            // Mekanik Pingsan / Game Over Reset
+            if (player.hp <= 0) {
+                alert("Vitalitas habis! Kamu dievakuasi Helikopter medis ke kaki gunung.");
+                player.hp = 100; player.pos.set(0, 0, 120);
+                wolf.pos.set(35, 0, 45); wolf.state = "PATROL";
+                document.getElementById('radar-ui').innerText = "MENDETEKSI SERIGALA";
+                document.getElementById('radar-ui').style.color = "#ff3355";
+            }
+
+            // Kamera & Sinkronisasi Senter Senter Sorot
+            camera.rotation.set(0,0,0); camera.rotation.set(player.rotation.x, player.rotation.y, 0, 'YXZ');
+            camera.position.set(player.pos.x, player.pos.y + 1.65, player.pos.z);
+
+            flashlight.position.copy(camera.position);
+            let targetVector = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
+            flashlight.target.position.copy(camera.position).add(targetVector);
+
+            // Update Tampilan Bar HUD Neon
+            document.getElementById('hp-bar').style.width = player.hp + "%";
+            document.getElementById('stamina-bar').style.width = player.stamina + "%";
+            document.getElementById('alt-val').innerText = Math.floor(player.pos.y * 25 + 450); 
+        }
+
+        // CORE LOOP ENGINE RESMI
+        const clock = new THREE.Clock();
+        function coreRenderEngine() {
+            requestAnimationFrame(coreRenderEngine);
+            const delta = Math.min(clock.getDelta(), 0.1);
+
+            updateEnvironmentPhysics(delta);
+            updateWolfAI(delta);
+            drawRadarMap();
+
+            renderer.render(scene, camera);
+        }
+
+        // Event Tombol Klik Mulai Game
+        document.getElementById('btn-start').addEventListener('click', () => {
+            document.getElementById('start-screen').style.display = 'none';
+            clock.start();
+            coreRenderEngine();
+        });
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+</body>
+</html>
